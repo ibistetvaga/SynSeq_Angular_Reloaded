@@ -1,6 +1,6 @@
 {
   "name": "synseq-ng",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Angular 22 standalone library wrapping a synth keyboard, sequencer, presets and editable sequence cache (localStorage). Zero configuration: no styling setup, no providers.",
   "keywords": [
     "angular",

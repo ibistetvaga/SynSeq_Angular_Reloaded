@@ -37,42 +37,87 @@ interface PianoSlot {
   black?: PianoKey;
 }
 
+interface KeyBinding {
+  /** Physical KeyboardEvent.code so the piano geometry stays aligned on US and ES/LatAm layouts. */
+  code: string;
+  /** Fallback KeyboardEvent.key (lowercased) for synthetic events without a code. */
+  key: string;
+  /** Short keycap label shown on the on-screen piano key. */
+  label: string;
+  note: NoteName;
+  octaveOffset: number;
+  /** When two keys trigger the same overlapping note (e.g. `,` and `Q` both play C+1), only the primary shows on the keycap. */
+  primary?: boolean;
+}
+
 /**
- * Lower-octave hotkeys. White keys live on the physical home rows of two
- * octaves so every white key has a unique, non-overlapping binding:
- *  - Octave 4 -> Z X C V B N M  (bottom row)
- *  - Octave 5 -> A S D F G H J  (home row)
- * Black keys live on the row above:
- *  - Q W (E R) T Y U (I)
- * The order MUST match the order of white keys rendered for each octave.
+ * FL Studio-style two-bank typing-keyboard-to-piano layout:
+ *
+ *  Lower bank (baseOctave -> baseOctave + 1 E):
+ *    White: Z X C V B N M , . /   -> C D E F G A B | C+1 D+1 E+1
+ *    Black:  S D   G H J   L ;    -> C# D#  F# G# A# | C#+1 D#+1
+ *
+ *  Upper bank (baseOctave + 1 -> baseOctave + 2 G):
+ *    White: Q W E R T Y U I O P [ ] -> C+1 D+1 E+1 F+1 G+1 A+1 B+1 | C+2 D+2 E+2 F+2 G+2
+ *    Black:  2 3   5 6 7   9 0   =  -> C#+1 D#+1  F#+1 G#+1 A#+1 | C#+2 D#+2  F#+2
  */
-const HOTKEYS_WHITE: { key: string; note: NoteName; octaveOffset: number }[] = [
-  { key: 'z', note: 'C', octaveOffset: 0 },
-  { key: 'x', note: 'D', octaveOffset: 0 },
-  { key: 'c', note: 'E', octaveOffset: 0 },
-  { key: 'v', note: 'F', octaveOffset: 0 },
-  { key: 'b', note: 'G', octaveOffset: 0 },
-  { key: 'n', note: 'A', octaveOffset: 0 },
-  { key: 'm', note: 'B', octaveOffset: 0 },
-  { key: 'a', note: 'C', octaveOffset: 1 },
-  { key: 's', note: 'D', octaveOffset: 1 },
-  { key: 'd', note: 'E', octaveOffset: 1 },
-  { key: 'f', note: 'F', octaveOffset: 1 },
-  { key: 'g', note: 'G', octaveOffset: 1 },
-  { key: 'h', note: 'A', octaveOffset: 1 },
-  { key: 'j', note: 'B', octaveOffset: 1 },
-];
-const HOTKEYS_BLACK: { key: string; note: NoteName; octaveOffset: number }[] = [
-  { key: 'q', note: 'C#', octaveOffset: 0 },
-  { key: 'w', note: 'D#', octaveOffset: 0 },
-  { key: 'r', note: 'F#', octaveOffset: 0 },
-  { key: 't', note: 'G#', octaveOffset: 0 },
-  { key: 'y', note: 'A#', octaveOffset: 0 },
-  { key: 'u', note: 'C#', octaveOffset: 1 },
-  { key: 'i', note: 'D#', octaveOffset: 1 },
+const KEY_BINDINGS: readonly KeyBinding[] = [
+  // Lower bank — white keys (bottom row)
+  { code: 'KeyZ', key: 'z', label: 'Z', note: 'C', octaveOffset: 0, primary: true },
+  { code: 'KeyX', key: 'x', label: 'X', note: 'D', octaveOffset: 0, primary: true },
+  { code: 'KeyC', key: 'c', label: 'C', note: 'E', octaveOffset: 0, primary: true },
+  { code: 'KeyV', key: 'v', label: 'V', note: 'F', octaveOffset: 0, primary: true },
+  { code: 'KeyB', key: 'b', label: 'B', note: 'G', octaveOffset: 0, primary: true },
+  { code: 'KeyN', key: 'n', label: 'N', note: 'A', octaveOffset: 0, primary: true },
+  { code: 'KeyM', key: 'm', label: 'M', note: 'B', octaveOffset: 0, primary: true },
+  { code: 'Comma', key: ',', label: ',', note: 'C', octaveOffset: 1 },
+  { code: 'Period', key: '.', label: '.', note: 'D', octaveOffset: 1 },
+  { code: 'Slash', key: '/', label: '/', note: 'E', octaveOffset: 1 },
+
+  // Lower bank — black keys (home row)
+  { code: 'KeyS', key: 's', label: 'S', note: 'C#', octaveOffset: 0, primary: true },
+  { code: 'KeyD', key: 'd', label: 'D', note: 'D#', octaveOffset: 0, primary: true },
+  { code: 'KeyG', key: 'g', label: 'G', note: 'F#', octaveOffset: 0, primary: true },
+  { code: 'KeyH', key: 'h', label: 'H', note: 'G#', octaveOffset: 0, primary: true },
+  { code: 'KeyJ', key: 'j', label: 'J', note: 'A#', octaveOffset: 0, primary: true },
+  { code: 'KeyL', key: 'l', label: 'L', note: 'C#', octaveOffset: 1 },
+  { code: 'Semicolon', key: ';', label: ';', note: 'D#', octaveOffset: 1 },
+
+  // Upper bank — white keys (QWERTY row)
+  { code: 'KeyQ', key: 'q', label: 'Q', note: 'C', octaveOffset: 1, primary: true },
+  { code: 'KeyW', key: 'w', label: 'W', note: 'D', octaveOffset: 1, primary: true },
+  { code: 'KeyE', key: 'e', label: 'E', note: 'E', octaveOffset: 1, primary: true },
+  { code: 'KeyR', key: 'r', label: 'R', note: 'F', octaveOffset: 1, primary: true },
+  { code: 'KeyT', key: 't', label: 'T', note: 'G', octaveOffset: 1, primary: true },
+  { code: 'KeyY', key: 'y', label: 'Y', note: 'A', octaveOffset: 1, primary: true },
+  { code: 'KeyU', key: 'u', label: 'U', note: 'B', octaveOffset: 1, primary: true },
+  { code: 'KeyI', key: 'i', label: 'I', note: 'C', octaveOffset: 2, primary: true },
+  { code: 'KeyO', key: 'o', label: 'O', note: 'D', octaveOffset: 2, primary: true },
+  { code: 'KeyP', key: 'p', label: 'P', note: 'E', octaveOffset: 2, primary: true },
+  { code: 'BracketLeft', key: '[', label: '[', note: 'F', octaveOffset: 2, primary: true },
+  { code: 'BracketRight', key: ']', label: ']', note: 'G', octaveOffset: 2, primary: true },
+
+  // Upper bank — black keys (number row)
+  { code: 'Digit2', key: '2', label: '2', note: 'C#', octaveOffset: 1, primary: true },
+  { code: 'Digit3', key: '3', label: '3', note: 'D#', octaveOffset: 1, primary: true },
+  { code: 'Digit5', key: '5', label: '5', note: 'F#', octaveOffset: 1, primary: true },
+  { code: 'Digit6', key: '6', label: '6', note: 'G#', octaveOffset: 1, primary: true },
+  { code: 'Digit7', key: '7', label: '7', note: 'A#', octaveOffset: 1, primary: true },
+  { code: 'Digit9', key: '9', label: '9', note: 'C#', octaveOffset: 2, primary: true },
+  { code: 'Digit0', key: '0', label: '0', note: 'D#', octaveOffset: 2, primary: true },
+  { code: 'Equal', key: '=', label: '=', note: 'F#', octaveOffset: 2, primary: true },
 ];
 
+const BINDING_BY_CODE: Record<string, KeyBinding> = Object.fromEntries(
+  KEY_BINDINGS.map((b) => [b.code, b]),
+);
+const BINDING_BY_KEY: Record<string, KeyBinding> = Object.fromEntries(
+  KEY_BINDINGS.map((b) => [b.key, b]),
+);
+
 const WHITE_SEMITONES: NoteName[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+/** Extra white keys rendered in the top partial octave (C..G) to match the upper FL Studio bank. */
+const EXTRA_TOP_WHITES: NoteName[] = ['C', 'D', 'E', 'F', 'G'];
 const BLACK_AFTER: Record<NoteName, NoteName | null> = {
   C: 'C#',
   D: 'D#',
@@ -90,8 +135,12 @@ const BLACK_AFTER: Record<NoteName, NoteName | null> = {
 
 const HOTKEY_BY_NOTE_OCTAVE: Record<string, string> = (() => {
   const map: Record<string, string> = {};
-  for (const h of HOTKEYS_WHITE) map[`${h.note}|${h.octaveOffset}`] = h.key;
-  for (const h of HOTKEYS_BLACK) map[`${h.note}|${h.octaveOffset}`] = h.key;
+  for (const b of KEY_BINDINGS) {
+    const id = `${b.note}|${b.octaveOffset}`;
+    if (b.primary || !(id in map)) {
+      map[id] = b.label;
+    }
+  }
   return map;
 })();
 
@@ -103,12 +152,12 @@ const HOTKEY_BY_NOTE_OCTAVE: Record<string, string> = (() => {
   styleUrl: './piano-page.component.scss',
 })
 export class PianoPageComponent implements OnInit, OnDestroy {
-  /** Number of octaves rendered on screen. */
+  /** Number of full octaves rendered on screen (plus C..G of the next octave for the FL Studio upper bank). */
   public readonly octaveCount = 2;
   /** Lowest octave shown (C of this octave is the leftmost key). */
   public baseOctave = 4;
   public readonly minOctave = 1;
-  public readonly maxOctave = 7;
+  public readonly maxOctave = 6;
 
   public volume = 25;
   public waveform: OscillatorType | VoiceName = 'softPad';
@@ -266,39 +315,52 @@ export class PianoPageComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Rebuilds the rendered keyboard based on the current baseOctave. Hotkeys
-   * are assigned to both octaves (octaveOffset 0 = baseOctave, 1 = +1).
+   * Rebuilds the rendered keyboard based on the current baseOctave: two full
+   * octaves plus C..G of the third octave so every FL Studio hotkey is visible.
    */
   public rebuildSlots(): void {
     const slots: PianoSlot[] = [];
-    for (let o = 0; o < this.octaveCount; o++) {
+    const appendSlot = (w: NoteName, o: number, allowBlack: boolean): void => {
       const octave = this.baseOctave + o;
-      for (const w of WHITE_SEMITONES) {
-        const whiteKey: PianoKey = {
-          pitch: { note: w, octave },
-          label: `${w}${octave}`,
-          isBlack: false,
-        };
-        const whiteHk = HOTKEY_BY_NOTE_OCTAVE[`${w}|${o}`];
-        if (whiteHk) whiteKey.hotkey = whiteHk;
-        const slot: PianoSlot = { white: whiteKey };
+      const whiteKey: PianoKey = {
+        pitch: { note: w, octave },
+        label: `${w}${octave}`,
+        isBlack: false,
+      };
+      const whiteHk = HOTKEY_BY_NOTE_OCTAVE[`${w}|${o}`];
+      if (whiteHk) whiteKey.hotkey = whiteHk;
+      const slot: PianoSlot = { white: whiteKey };
 
-        const blackNote = BLACK_AFTER[w];
-        if (blackNote) {
-          const blackKey: PianoKey = {
-            pitch: { note: blackNote, octave },
-            label: `${blackNote}${octave}`,
-            isBlack: true,
-          };
-          const blackHk = HOTKEY_BY_NOTE_OCTAVE[`${blackNote}|${o}`];
-          if (blackHk) blackKey.hotkey = blackHk;
-          slot.black = blackKey;
-        }
-        slots.push(slot);
+      const blackNote = allowBlack ? BLACK_AFTER[w] : null;
+      if (blackNote) {
+        const blackKey: PianoKey = {
+          pitch: { note: blackNote, octave },
+          label: `${blackNote}${octave}`,
+          isBlack: true,
+        };
+        const blackHk = HOTKEY_BY_NOTE_OCTAVE[`${blackNote}|${o}`];
+        if (blackHk) blackKey.hotkey = blackHk;
+        slot.black = blackKey;
+      }
+      slots.push(slot);
+    };
+
+    for (let o = 0; o < this.octaveCount; o++) {
+      for (const w of WHITE_SEMITONES) {
+        appendSlot(w, o, true);
       }
     }
+
+    const topOffset = this.octaveCount;
+    for (let i = 0; i < EXTRA_TOP_WHITES.length; i++) {
+      const w = EXTRA_TOP_WHITES[i];
+      // Skip G# on the rightmost key so no black key overhangs the right edge.
+      appendSlot(w, topOffset, i < EXTRA_TOP_WHITES.length - 1);
+    }
+
     this.keySlots = slots;
     this.activeKeys.clear();
+    this.pressedKeys.clear();
   }
 
   public shiftOctave(delta: number): void {
@@ -390,6 +452,7 @@ export class PianoPageComponent implements OnInit, OnDestroy {
   public stopEverything(): void {
     this.piano.stopEverything();
     this.activeKeys.clear();
+    this.pressedKeys.clear();
     this.playingCachedId = null;
     this.playingPreset = null;
     this.cdr.markForCheck();
@@ -471,23 +534,25 @@ export class PianoPageComponent implements OnInit, OnDestroy {
     return this.playingCachedId === id;
   }
 
+  /** Maps currently held physical key id -> active pitch label (handles overlapping lower/upper bank keys). */
+  private readonly pressedKeys = new Map<string, string>();
+
   /**
-   * Maps a physical keyboard key to a (note, octaveOffset) pair, or null if
-   * the key isn't bound.
+   * Maps a physical KeyboardEvent to a (note, octaveOffset) binding, or null.
+   * Matches `event.code` first so the physical piano layout stays aligned on
+   * both US QWERTY and Spanish/LatAm keyboards, falling back to `event.key`.
    */
-  private keyToBinding(
-    k: string,
-  ): { note: NoteName; octaveOffset: number } | null {
-    const w = HOTKEYS_WHITE.find((h) => h.key === k);
-    if (w) return { note: w.note, octaveOffset: w.octaveOffset };
-    const b = HOTKEYS_BLACK.find((h) => h.key === k);
-    if (b) return { note: b.note, octaveOffset: b.octaveOffset };
-    return null;
+  private eventToBinding(event: KeyboardEvent): KeyBinding | null {
+    if (event.code && event.code in BINDING_BY_CODE) {
+      return BINDING_BY_CODE[event.code];
+    }
+    const k = event.key.toLowerCase();
+    return BINDING_BY_KEY[k] ?? null;
   }
 
   /**
    * Global keyboard listener - turns the computer keyboard into a virtual
-   * piano using the two-octave hotkey mapping.
+   * piano using the FL Studio two-bank hotkey mapping.
    */
   @HostListener('window:keydown', ['$event'])
   public onKeyDown(event: KeyboardEvent): void {
@@ -509,26 +574,40 @@ export class PianoPageComponent implements OnInit, OnDestroy {
     if (k === 'arrowleft' || k === 'arrowright') {
       event.preventDefault();
       this.shiftOctave(k === 'arrowleft' ? -1 : 1);
+      this.cdr.markForCheck();
       return;
     }
 
-    const binding = this.keyToBinding(k);
+    const binding = this.eventToBinding(event);
     if (!binding) return;
 
     event.preventDefault();
     const octave = this.baseOctave + binding.octaveOffset;
     const pitch: Pitch = { note: binding.note, octave };
+    const pitchLabel = `${binding.note}${octave}`;
+    this.pressedKeys.set(binding.code, pitchLabel);
     this.piano.playNote(pitch, { waveform: this.waveform });
-    this.activeKeys.add(`${binding.note}${octave}`);
+    this.activeKeys.add(pitchLabel);
+    this.cdr.markForCheck();
   }
 
   @HostListener('window:keyup', ['$event'])
   public onKeyUp(event: KeyboardEvent): void {
-    const k = event.key.toLowerCase();
-    const binding = this.keyToBinding(k);
+    const binding = this.eventToBinding(event);
     if (!binding) return;
+    const pitchLabel = this.pressedKeys.get(binding.code);
+    this.pressedKeys.delete(binding.code);
+
     const octave = this.baseOctave + binding.octaveOffset;
-    this.activeKeys.delete(`${binding.note}${octave}`);
+    const targetLabel = pitchLabel ?? `${binding.note}${octave}`;
+
+    // Keep the note lit/sounding if another overlapping key (e.g. `,` + `Q`) still holds the same pitch.
+    for (const heldPitch of this.pressedKeys.values()) {
+      if (heldPitch === targetLabel) return;
+    }
+
+    this.activeKeys.delete(targetLabel);
     this.piano.stopNote({ note: binding.note, octave });
+    this.cdr.markForCheck();
   }
 }
